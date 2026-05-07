@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Color Palette Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --bg-body: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-white: #f8fafc;
+            --accent: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-white);
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styling */
+        #inspector-panel {
+            width: 350px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            position: fixed;
+            right: 0;
+            height: 100vh;
+            z-index: 100;
+        }
+
+        main {
+            flex: 1;
+            margin-right: 350px;
+            padding: 50px;
+        }
+
+        /* Controls UI */
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        select, button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        button:hover {
+            background: var(--primary-gradient);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Palette Cards */
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            margin-bottom: 50px;
+        }
+
+        .color-card {
+            height: 300px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 20px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: 0.4s;
+        }
+
+        .color-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .color-info {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            padding: 10px;
+            border-radius: 12px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+
+        /* Saved Section */
+        .saved-title {
+            font-size: 1.5rem;
+            margin: 40px 0 20px;
+            color: #94a3b8;
+        }
+
+        .saved-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .mini-color {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* Inspector Details */
+        .preview-box {
+            height: 120px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin: 20px 0;
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-card {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            float: right;
+        }
+
+        /* Toast Message */
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            opacity: 0;
+            transition: 0.3s;
+            z-index: 1000;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @media (max-width: 1100px) {
+            main { margin-right: 0; padding: 20px; }
+            #inspector-panel { position: relative; width: 100%; height: auto; border-left: none; }
+            .palette-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<main>
+    <div class="header-section">
+        <h1>🎨 Palette Pro <span style="font-weight: 300; font-size: 1rem; color: #64748b;">AI Powered</span></h1>
+        <div class="btn-group">
+            <select id="style-mode">
+                <option value="vibrant">Vibrant (Eye-catching)</option>
+                <option value="pastel">Pastel (Soft)</option>
+                <option value="neon">Neon (Glowing)</option>
+                <option value="monochrome">Monochrome</option>
+            </select>
+            <button onclick="generatePalette()">নতুন প্যালেট</button>
+            <button onclick="savePalette()" style="background: var(--accent);">সেভ করুন</button>
+        </div>
+    </div>
+
+    <div id="palette-grid" class="palette-grid">
+        <!-- Colors will be injected here -->
+    </div>
+
+    <h2 class="saved-title">আপনার সংরক্ষিত কালেকশন</h2>
+    <div id="saved-container"></div>
+</main>
+
+<aside id="inspector-panel">
+    <h3>ইন্সপেক্টর প্যানেল</h3>
+    <p style="color: #94a3b8; font-size: 0.9rem;">কালার সিলেক্ট করে এক্সেসিবিলিটি চেক করুন।</p>
+    
+    <div id="inspector-preview" class="preview-box">
+        Sample Text
+    </div>
+
+    <div class="stat-card">
+        Suggested Text: <span id="suggested-hex" class="badge" style="background: #334155;">#000000</span>
+    </div>
+    
+    <div class="stat-card">
+        Contrast Ratio: <span id="contrast-ratio" class="badge" style="background: #334155;">0.0</span>
+    </div>
+
+    <div class="stat-card">
+        WCAG Compliance: <span id="wcag-label" class="badge">Checking...</span>
+    </div>
+
+    <button onclick="copyToClipboard(document.getElementById('suggested-hex').innerText)" style="width: 100%; margin-top: 10px;">
+        টেক্সট কালার কপি করুন
+    </button>
+</aside>
+
+<div id="toast">কপি করা হয়েছে!</div>
+
+<script>
+    let activePalette = [];
+
+    // ১. অ্যাডভান্সড কালার জেনারেশন (HSL ভিত্তিক)
+    function generatePalette() {
+        const mode = document.getElementById('style-mode').value;
+        const grid = document.getElementById('palette-grid');
+        grid.innerHTML = '';
+        activePalette = [];
+
+        const baseHue = Math.random() * 360;
+
+        for (let i = 0; i < 5; i++) {
+            let h, s, l;
+
+            if (mode === 'vibrant') {
+                h = (baseHue + (i * 30)) % 360;
+                s = 70 + (Math.random() * 20); // High saturation
+                l = 50 + (Math.random() * 10); // Medium lightness
+            } else if (mode === 'neon') {
+                h = (baseHue + (i * 40)) % 360;
+                s = 90 + (Math.random() * 10);
+                l = 50 + (Math.random() * 5);
+            } else if (mode === 'pastel') {
+                h = (baseHue + (i * 20)) % 360;
+                s = 30 + (Math.random() * 20);
+                l = 80 + (Math.random() * 10);
+            } else {
+                h = baseHue;
+                s = 40 + (Math.random() * 20);
+                l = 20 + (i * 15);
+            }
+
+            const color = `hsl(${h}, ${s}%, ${l}%)`;
+            const hex = hslToHex(h, s, l);
+            activePalette.push(hex);
+
+            const card = document.createElement('div');
+            card.className = 'color-card';
+            card.style.background = hex;
+            card.innerHTML = `<div class="color-info">${hex}</div>`;
+            
+            card.onclick = () => {
+                copyToClipboard(hex);
+                runInspector(hex);
+            };
+
+            grid.appendChild(card);
+        }
+    }
+
+    // ২. ক্লিপবোর্ড এবং টোস্ট নোটিফিকেশন
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text);
+        const toast = document.getElementById('toast');
+        toast.style.opacity = '1';
+        setTimeout(() => toast.style.opacity = '0', 2000);
+    }
+
+    // ৩. ইন্সপেক্টর এবং কনট্রাস্ট লজিক
+    function runInspector(bgColor) {
+        const rgb = hexToRgb(bgColor);
+        const l1 = getLuminance(rgb.r, rgb.g, rgb.b);
+        
+        // সাদা এবং কালো টেক্সটের মধ্যে সেরাটি বেছে নেওয়া
+        const whiteLum = getLuminance(255, 255, 255);
+        const blackLum = getLuminance(0, 0, 0);
+
+        const ratioWhite = (whiteLum + 0.05) / (l1 + 0.05);
+        const ratioBlack = (l1 + 0.05) / (blackLum + 0.05);
+
+        const bestColor = ratioWhite > ratioBlack ? "#FFFFFF" : "#000000";
+        const bestRatio = Math.max(ratioWhite, ratioBlack);
+
+        // UI আপডেট
+        const preview = document.getElementById('inspector-preview');
+        preview.style.backgroundColor = bgColor;
+        preview.style.color = bestColor;
+        
+        document.getElementById('suggested-hex').innerText = bestColor;
+        document.getElementById('contrast-ratio').innerText = bestRatio.toFixed(2);
+        
+        const label = document.getElementById('wcag-label');
+        if (bestRatio >= 7) {
+            label.innerText = "AAA Pass";
+            label.style.background = "#059669";
+        } else if (bestRatio >= 4.5) {
+            label.innerText = "AA Pass";
+            label.style.background = "#d97706";
+        } else {
+            label.innerText = "Fail";
+            label.style.background = "#dc2626";
+        }
+    }
+
+    // ৪. ইউটিলিটি ফাংশনস (HSL to HEX, RGB)
+    function hslToHex(h, s, l) {
+        l /= 100;
+        const a = s * Math.min(l, 1 - l) / 100;
+        const f = n => {
+            const k = (n + h / 30) % 12;
+            const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+            return Math.round(255 * color).toString(16).padStart(2, '0');
+        };
+        return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+    }
+
+    function hexToRgb(hex) {
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        return {
+            r: parseInt(result[1], 16),
+            g: parseInt(result[2], 16),
+            b: parseInt(result[3], 16)
+        };
+    }
+
+    function getLuminance(r, g, b) {
+        let [rs, gs, bs] = [r, g, b].map(c => {
+            c /= 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+    }
+
+    // ৫. লোকাল স্টোরেজ সেভ লজিক
+    function savePalette() {
+        if (activePalette.length === 0) return;
+        const saved = JSON.parse(localStorage.getItem('pro_palettes') || '[]');
+        saved.unshift([...activePalette]); // লেটেস্ট প্যালেট উপরে থাকবে
+        localStorage.setItem('pro_palettes', JSON.stringify(saved.slice(0, 15))); // সর্বোচ্চ ১৫টি
+        renderSaved();
+    }
+
+    function renderSaved() {
+        const container = document.getElementById('saved-container');
+        const saved = JSON.parse(localStorage.getItem('pro_palettes') || '[]');
+        container.innerHTML = '';
+
+        saved.forEach(pal => {
+            const row = document.createElement('div');
+            row.className = 'saved-row';
+            pal.forEach(color => {
+                const div = document.createElement('div');
+                div.className = 'mini-color';
+                div.style.background = color;
+                div.onclick = () => {
+                    copyToClipboard(color);
+                    runInspector(color);
+                };
+                row.appendChild(div);
+            });
+            container.appendChild(row);
+        });
+    }
+
+    // ইনিশিয়ালাইজেশন
+    generatePalette();
+    renderSaved();
+</script>
+
+</body>
+</html>
